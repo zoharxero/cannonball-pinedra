@@ -107,7 +107,7 @@ def main():
         if (crc, size) in roms:
             put(roms[(crc, size)], os.path.join(out, n)); opt += 1
     say("ROMs: %d of %d written, %d optional" % (len(REQ), len(REQ), opt))
-    for f in ("tilemap.bin", "tilepatch.bin", "config.xml"):
+    for f in ("tilemap.bin", "tilepatch.bin", "gamecontrollerdb.txt"):
         if not os.path.isfile(os.path.join(res, f)):
             fail("%s is not in the program's res/ (%s)" % (f, res))
         shutil.copyfile(os.path.join(res, f), os.path.join(out, "res", f))

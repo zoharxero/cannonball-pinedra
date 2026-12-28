@@ -1,0 +1,48 @@
+diff --git a/src/main/main.cpp b/src/main/main.cpp
+index 6151457..a9fec30 100644
+--- a/src/main/main.cpp
++++ b/src/main/main.cpp
+@@ -6,6 +6,7 @@
+ ***************************************************************************/
+ 
+ #include <cstring>
++#include <dlfcn.h>
+ #include <iostream>
+ 
+ // SDL Library
+@@ -141,6 +142,16 @@ static void tick()
+ 
+     process_events();
+ 
++    // Pinedra: Insert coin from MiSTer's OSD (osd.txt). The driver says once that it was chosen; the coin is held a few frames
++    {
++        static int (*osd_pressed)(const char*) = NULL;
++        static bool looked = false;
++        static int coin_frames = 0;
++        if (!looked) { looked = true; osd_pressed = (int (*)(const char*))dlsym(RTLD_DEFAULT, "pnd_gl_osd_pressed"); }
++        if (osd_pressed && osd_pressed("coin") == 1) coin_frames = 6;
++        if (coin_frames > 0) { input.keys[Input::COIN] = true; if (--coin_frames == 0) input.keys[Input::COIN] = false; }
++    }
++
+     if (tick_frame)
+     {
+         oinputs.tick();           // Do Controls
+diff --git a/src/main/sdl2/rendergl.cpp b/src/main/sdl2/rendergl.cpp
+index 11391f7..c954d8c 100644
+--- a/src/main/sdl2/rendergl.cpp
++++ b/src/main/sdl2/rendergl.cpp
+@@ -244,12 +244,8 @@ bool Render::init(int src_width, int src_height,
+ 
+ void Render::disable()
+ {
+-    glDeleteLists(dlist, 1);
+-    glDeleteTextures(scanlines ? 2 : 1, textures);
+-
+-    // Deinit SDL2 GL context
+-    SDL_DestroyWindow(window);
+-    SDL_GL_DeleteContext(glcontext); 
++    // Pinedra: the program is ending. When the player loads another core the driver has already taken the GPU away
++    // (SIGTERM), and a GL call here faults inside libGL.so. The process exit frees everything.
+ }
+ 
+ bool Render::start_frame()

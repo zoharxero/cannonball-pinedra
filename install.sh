@@ -12,13 +12,13 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ZIP=${1:-}; SD=${2:-/media/fat}
 [ -d "$SD" ] || { echo "No $SD: give the SD card's root as the second argument"; exit 2; }
-[ -f "$HERE/cannonball/port/lr_pnd" ] && [ -f "$HERE/cannonball/port/cannonball_libretro.so" ] || {
+[ -f "$HERE/cannonball/port/cannonball" ] || {
   echo "The program is not in cannonball/port/: use a release package (or run build.sh first)"; exit 2; }
 [ -z "$ZIP" ] || [ -f "$ZIP" ] || { echo "No such file: $ZIP"; exit 2; }
 mkdir -p "$SD/pinedra/cores.d" "$SD/_Other"
 rm -rf "$SD/pinedra/cannonball.new"; cp -R "$HERE/cannonball" "$SD/pinedra/cannonball.new"
 rm -rf "$SD/pinedra/cannonball"; mv "$SD/pinedra/cannonball.new" "$SD/pinedra/cannonball"
-chmod +x "$SD/pinedra/cannonball/run.sh" "$SD/pinedra/cannonball/prepare.sh" "$SD/pinedra/cannonball/port/lr_pnd" "$SD/pinedra/cannonball/port/prepare.py"
+chmod +x "$SD/pinedra/cannonball/run.sh" "$SD/pinedra/cannonball/prepare.sh" "$SD/pinedra/cannonball/port/cannonball" "$SD/pinedra/cannonball/port/prepare.py"
 cp "$HERE/cores.d/cannonball.txt" "$SD/pinedra/cores.d/"
 cp "$HERE/_Other/Cannonball (Pinedra).mgl" "$SD/_Other/"
 echo "Program installed in $SD/pinedra/cannonball"
