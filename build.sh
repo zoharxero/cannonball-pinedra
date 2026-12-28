@@ -5,7 +5,8 @@
 #
 #     SDK=/path/to/pinedra-gpu/sdk ./build.sh [WORKDIR]      (WORKDIR must be inside your home folder: Docker shares it)
 #
-# Out: WORKDIR/dist/cannonball-pinedra-VERSION.tar.gz (+ .sha256) with the whole install tree, and
+# Out: WORKDIR/dist/cannonball-pinedra-VERSION.tar.gz with the whole install tree, cannonball-collection-VERSION.tar.gz
+# (the program alone, for Pinedra Collection) and
 # cannonball-source-COMMIT-pinedra.tar.gz: the patched Cannonball source the binary is built from (its licence asks
 # for the complete source of a modified build to go with it). No game data is built or carried.
 set -e
@@ -41,4 +42,6 @@ install -m 755 "$HERE/install.sh" "$S/install.sh"
 cp -R "$HERE/licenses" "$HERE/LICENSE" "$HERE/NOTICE.md" "$HERE/README.md" "$HERE/VERSION" "$S/"
 chmod +x "$S/cannonball/run.sh" "$S/cannonball/prepare.sh" "$S/cannonball/port/prepare.py"
 tar czf "$W/dist/cannonball-pinedra-$VER.tar.gz" -C "$W/stage" "cannonball-pinedra-$VER"
+# the program alone, its files at the top: what Pinedra Collection downloads (ports/cannonball/source.txt) and unpacks into port/
+tar czf "$W/dist/cannonball-collection-$VER.tar.gz" -C "$S/cannonball/port" lr_pnd cannonball_libretro.so prepare.py res
 (cd "$W/dist" && shasum -a 256 *.tar.gz > SHA256SUMS && cat SHA256SUMS)

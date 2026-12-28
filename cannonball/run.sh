@@ -13,7 +13,10 @@ D=${pnd_data:-$PWD/data}
 # The ROM set laid out, where it is not yet (Pinedra Collection does it right after its install: prepare.sh)
 [ -f "$D/prepared" ] || { out=$(sh "$PKG/prepare.sh") || { echo "$out" | tail -n 1; exit 1; }; }
 export LD_LIBRARY_PATH=/media/fat/pinedra/lib SDL_VIDEODRIVER=pinedra LD_BIND_NOW=1
-export PND_MODE=${PND_MODE:-1280x720}
+# the size is the player's choice (Pinedra Collection's Resolution row; 640 x 480 without, which a 15 kHz CRT shows)
+export PND_MODE=${PND_MODE:-${pnd_w:-640}x${pnd_h:-480}}
+# Show FPS: the driver's counter
+[ "${pnd_fps:-0}" = 1 ] && export PND_HUD="${PND_HUD-1}"
 # a/s/d/f/q/w = libretro A/B/X/Y/L/R: B accelerates, Y brakes, X/A gears, L view
 export PND_PAD_KEYS="a=a,b=s,x=d,y=f,l=q,r=w,select=escape,start=return,up=up,down=down,left=left,right=right"
 mkdir -p "$D/save"
