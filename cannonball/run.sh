@@ -20,7 +20,12 @@ export PND_MODE=${PND_MODE:-${pnd_w:-640}x${pnd_h:-480}}
 # a/s/d/f/q/w = libretro A/B/X/Y/L/R: B accelerates, Y brakes, X/A gears, L view
 export PND_PAD_KEYS="a=a,b=s,x=d,y=f,l=q,r=w,select=escape,start=return,up=up,down=down,left=left,right=right"
 mkdir -p "$D/save"
-opts=
+# the picture follows the window: a 4:3 one (Pinedra Collection's 640 x 480) is filled by the 4:3 picture, a wider one by
+# the 16:9 widescreen picture. options.txt, read next, wins
+W=${PND_MODE%x*}; H=${PND_MODE#*x}
+if [ $((W * 3)) -le $((H * 4)) ]; then ws=OFF; else ws=ON; fi
+opts="
+opt.cannonball_video_widescreen=$ws"
 if [ -f "$D/options.txt" ]; then   # optional: Cannonball core options, key=value a line
   while IFS='=' read -r k v; do
     case $k in ''|'#'*) continue ;; esac

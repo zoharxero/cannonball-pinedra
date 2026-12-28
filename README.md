@@ -78,6 +78,6 @@ the patched Cannonball source it was built from. Reference: the performance-prof
 ## Licences
 Three, one per part; see `NOTICE.md`.
 - The scripts (`run.sh`, `prepare.sh`, `prepare.py`, `install.sh`, `build.sh`): 0BSD (`LICENSE`).
-- `src/lr_pnd/`: GPL-2.0-or-later (a derivative of rossops' frontend), `src/lr_pnd/COPYING`.
+- `src/lr_pnd/`: GPL-2.0 (a derivative of rossops' frontend), `src/lr_pnd/COPYING`.
 - Cannonball and our patches to it: **Cannonball's licence** (`licenses/Cannonball-license.txt`): free to use and
   redistribute, **not for sale nor for any commercial use**, a modified build needs its complete source with it.

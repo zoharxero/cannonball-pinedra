@@ -1,17 +1,19 @@
-/* lr_pnd: frontend libretro generico para Pinedra (SuperStation One).
+/* lr_pnd: a generic libretro frontend for Pinedra GPU (MiSTer).
  *
- * Carga un nucleo libretro (.so) con dlopen y llama a retro_run() una vez por fotograma.
- * Uso: lr_pnd <nucleo.so> <contenido> [system=dir] [save=dir] [log=ruta] [audio_ms=N] [frames=N]
- *             [fps_log=1] [exit_f12=1] [opt.<opcion>=<valor>]
- * Derivado del frontend de BennuGD (ver projects/bennugd-pinedra).
- * Video: textura RGB565 por SDL2 (driver "pinedra"), la GPU escala. Audio: cola de SDL2.
- * Mando: las teclas que Pinedra genera desde PND_PAD_KEYS.
+ * Loads a libretro core (.so) with dlopen and calls retro_run() once a frame.
+ * Use: lr_pnd <core.so> <content> [system=dir] [save=dir] [log=path] [audio_ms=N] [frames=N]
+ *             [fps_log=1] [exit_f12=1] [vthread=1] [gpu=1] [opt.<option>=<value>]
+ * Video: an RGB565 texture through SDL2 (the "pinedra" driver), the GPU scales it; with gpu=1 and a core that
+ * hands over its sprite list (Cannonball, patches/0002) the sprites are drawn by the GPU from a texture cache.
+ * Audio: SDL2's queue. Gamepad: the keys Pinedra makes from PND_PAD_KEYS.
+ * The content path need not exist: only its folder is used (where the core finds its ROMs).
  *
- * SDL2 se carga con dlopen: el nucleo lleva dentro su propio SDL 1.2 (sdl-libretro), con los
- * mismos nombres (SDL_Init...), y enlazar SDL2 de verdad aqui los mezclaria.
+ * SDL2 is loaded with dlopen: the core carries its own SDL 1.2 (sdl-libretro) with the same names
+ * (SDL_Init...), and linking the real SDL2 here would mix them.
  *
- * Basado en el frontend de rossops/BennuGD_MiSTer (GPL-2.0-or-later): mismo reparto del
- * entorno libretro y mismo gesto de salida (SoRR solo guarda con su propia tecla F12).
+ * Derived from the libretro frontend of rossops/BennuGD_MiSTer (GPL-2.0, github.com/rossops/BennuGD_MiSTer):
+ * the same split of the libretro environment and the same way out. This file is under the GPL-2.0 too
+ * (COPYING). Comments and log lines from here on are in Spanish in places: they are the author's working language.
  */
 #define _GNU_SOURCE
 #include "libretro.h"

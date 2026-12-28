@@ -9,7 +9,7 @@
   disclaimer must be reproduced (they are in `licenses/`). `patches/` are modifications of it and follow that licence.
   `cannonball/port/res/` are Cannonball's own files (`libretro/cannonball`, `res/`).
 - **`src/lr_pnd/`** is based on the libretro frontend of [rossops/BennuGD_MiSTer](https://github.com/rossops/BennuGD_MiSTer)
-  (GPL-2.0): it is GPL-2.0-or-later (`src/lr_pnd/COPYING`). Its source is in this repo, and in every release package's tree it was built from.
+  (GPL-2.0): it is GPL-2.0 (`src/lr_pnd/COPYING`). Its source is in this repo, and in every release package's tree it was built from.
 - **`src/lr_pnd/libretro.h`** is the libretro API header, MIT-style licence, © The RetroArch team (the licence is in the file).
 - **Pinedra GPU** is catallo's project (github.com/catallo/pinedra-gpu, LGPL-3.0). This is independent of it; the
   built program links nothing of it: it loads the runtime's SDL2 on the device.
