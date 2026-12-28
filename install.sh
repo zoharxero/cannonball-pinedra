@@ -5,7 +5,7 @@
 #
 # It copies the program (cannonball/ -> pinedra/cannonball/), the launcher entry (cores.d/cannonball.txt) and the menu
 # entry (_Other/Cannonball (Pinedra).mgl). Nothing of OutRun is in this package: the ROM set is YOUR zip (the OutRun
-# Revision B set as MAME or Cannonball name it, optionally with Cannonball's music, track1-4.wav). With a zip given,
+# Revision B set as MAME or Cannonball name it). With a zip given,
 # on the MiSTer it is copied to the game's data folder (the USB drive first, as Pinedra finds it) and laid out there;
 # with the SD card on a computer it is copied to games/pinedra/cannonball/ and laid out at the first start.
 set -u
@@ -38,6 +38,6 @@ if [ -n "$ZIP" ]; then
     echo "It will be laid out the first time the game starts."
   fi
 else
-  echo "Now put your OutRun ROM zip (and, if you have it, the music) in games/pinedra/cannonball/ (USB drive or SD card)."
+  echo "Now put your OutRun ROM zip in games/pinedra/cannonball/ (USB drive or SD card)."
 fi
 echo "Restart the MiSTer menu, then open _Other/Cannonball (Pinedra)."

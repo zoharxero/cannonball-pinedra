@@ -17,7 +17,7 @@ GPU draws its sprites. Unofficial, independent of Pinedra, SEGA and the Cannonba
 - **Its own entry in the MiSTer menu** (`_Other/Cannonball (Pinedra)`), like the other Pinedra ports.
 - **Your ROMs by CRC-32, not by name:** any `.zip` with OutRun's Revision B ROMs works — MAME's, Cannonball's own
   layout, other dumps — and `prepare.py` says which file is missing or of another revision. Optional: the Japanese
-  release's ROMs and Cannonball's four music files (`track1.wav` … `track4.wav`).
+  release's ROMs.
 - **Gamepad ready:** B accelerates, Y brakes, X/A gears, L view, Select coin, Start start; Select+Start leaves.
 - **Cannonball's own menu** has the game's settings (video, sound, controls, engine, game modes). To set a core option
   at start, put it in `options.txt` in the data folder (`key=value` a line, see `cannonball/options.txt.example`).
@@ -26,7 +26,7 @@ GPU draws its sprites. Unofficial, independent of Pinedra, SEGA and the Cannonba
 ## Status
 Developed and used on one SuperStation One (Pinedra SDK 1.7.0). **Verified:** the ROM layout against two different
 zips; the package started from a clean data folder on the MiSTer; the build from a fresh clone and the install script on the MiSTer (ROM zip → laid out → game starts from the menu). **Not verified:**
-sound of the optional music tracks; a ROM zip of another revision on the device; other MiSTer boards; Pinedra
+the extra WAV music tracks on a full session; a ROM zip of another revision on the device; other MiSTer boards; Pinedra
 Collection's own installer (this repo is its own installer).
 
 ## Install
@@ -46,7 +46,7 @@ sh ./install.sh "OutRun (CannonBall).zip" /Volumes/SD  # or with the SD card mou
 ```
 It copies the program to `pinedra/cannonball/`, the launcher entry and the menu entry, puts your zip in the game's data
 folder (`games/pinedra/cannonball/`, on the USB drive if Pinedra finds one) and lays it out. Restart the MiSTer menu
-and open `_Other/Cannonball (Pinedra)`. The first layout takes about a minute (the music files are 276 MB).
+and open `_Other/Cannonball (Pinedra)`. The first layout copies only the ROMs.
 
 ## Build
 ```sh
@@ -81,3 +81,24 @@ Three, one per part; see `NOTICE.md`.
 - `src/lr_pnd/`: GPL-2.0 (a derivative of rossops' frontend), `src/lr_pnd/COPYING`.
 - Cannonball and our patches to it: **Cannonball's licence** (`licenses/Cannonball-license.txt`): free to use and
   redistribute, **not for sale nor for any commercial use**, a modified build needs its complete source with it.
+
+## Extra music (optional, by hand)
+
+Cannonball can play WAV files as extra tracks in the music select screen. They are not part of the layout and nothing here copies
+them: you add them yourself. Tested here with four 44.1 kHz, 16-bit stereo recordings of 5 to 8 minutes.
+
+1. Put the WAV files in the game's data folder, in `cannonball/` (`games/pinedra/cannonball/cannonball/` on the card or USB drive).
+2. Edit `config.xml` in the data folder (the game keeps your settings there) and turn on the tracks:
+
+   ```xml
+   <custom_music>
+       <track1 enabled="1"><title>MY TRACK</title><filename>../track1.wav</filename></track1>
+   </custom_music>
+   ```
+
+   The file name is relative to the game's `res/` folder, hence `../`. Up to six tracks (`track1` to `track6`).
+3. Set `<rate>44100</rate>` in the same file when your WAV files are 44.1 kHz. With the default `48000` Cannonball converts the
+   whole file in memory, and a track of tens of megabytes does not fit the MiSTer: the game crashes at start.
+4. The game halves the volume of a WAV track by design, so it sounds lower than the built-in music.
+
+The game's own music (Magical Sound Shower, Passing Breeze, Splash Wave) needs no files: it is emulated from the ROMs.

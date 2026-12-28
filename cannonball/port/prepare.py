@@ -4,9 +4,9 @@
     prepare.py DATA_DIR [RES_DIR]
 
 DATA_DIR is the game's data folder (the player's own files: any .zip holding OutRun's ROMs, MAME's or Cannonball's,
-and optionally the four music files track1.wav..track4.wav). Each ROM is found by its CRC-32, so a set with other
+and nothing else of the game). Each ROM is found by its CRC-32, so a set with other
 file names is taken too, and the one that is missing, or of another revision, is told. Out: DATA_DIR/cannonball/
-(the ROMs under Cannonball's names, res/, the music) and a file `prepared` last.
+(the ROMs under Cannonball's names, res/) and a file `prepared` last.
 Output: a first line "expect N", then N lines of progress; a line that says what is wrong is the last one, status 1.
 The ROMs themselves are not in this repository: only their sizes and CRC-32, which identify them."""
 import os, shutil, sys, zipfile, zlib
@@ -31,7 +31,6 @@ OPT = {
     "epr-10383.117": (0xdcc586e7, 65536), "epr-10327.76": (0xda99d855, 65536), "epr-10329.58": (0xfe0fa5e2, 65536),
     "epr-10328.75": (0x3c0e9a7f, 65536), "epr-10330.57": (0x59786e99, 65536), "opr-10188.71f": (0x37598616, 32768),
 }
-TRACKS = ("track1.wav", "track2.wav", "track3.wav", "track4.wav")
 
 
 def say(s):
@@ -44,8 +43,8 @@ def fail(s):
 
 
 def sources(data):
-    """Every .zip of the data folder: (zip path, member name, CRC-32, size) and the music files by name."""
-    roms, music = {}, {}
+    """Every .zip of the data folder: (zip path, member name, CRC-32, size) and nothing else."""
+    roms = {}
     for f in sorted(os.listdir(data)):
         p = os.path.join(data, f)
         if f.lower().endswith(".zip") and os.path.isfile(p):
@@ -57,13 +56,9 @@ def sources(data):
                 base = i.filename.rsplit("/", 1)[-1]
                 if i.is_dir() or not base:
                     continue
-                if base.lower() in TRACKS:
-                    music.setdefault(base.lower(), (p, i.filename))
-                elif i.file_size <= 1 << 20:
+                if i.file_size <= 1 << 20:
                     roms.setdefault((i.CRC, i.file_size), (p, i.filename, base))
-        elif f.lower() in TRACKS and os.path.isfile(p):
-            music.setdefault(f.lower(), (p, None))
-    return roms, music
+    return roms
 
 
 def put(src, dst):
@@ -83,8 +78,8 @@ def main():
     data = sys.argv[1]
     res = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "res")
     out = os.path.join(data, "cannonball")
-    say("expect 4")
-    roms, music = sources(data)
+    say("expect 3")
+    roms = sources(data)
     if not roms:
         fail("no ROM zip in %s: put OutRun's ROM set (a .zip) there" % data)
     say("ROM sets read: %d files" % len(roms))
@@ -117,10 +112,6 @@ def main():
             fail("%s is not in the program's res/ (%s)" % (f, res))
         shutil.copyfile(os.path.join(res, f), os.path.join(out, "res", f))
     say("res/ written")
-    for t in TRACKS:
-        if t in music:
-            put(music[t], os.path.join(out, t))
-    say("music: %d of 4 files" % sum(1 for t in TRACKS if t in music))
     open(os.path.join(data, "prepared"), "w").write("outrun-pinedra 1\n")
 
 

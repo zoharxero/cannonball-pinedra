@@ -1,6 +1,6 @@
 #!/bin/sh
 # Cannonball (the OutRun engine) on Pinedra: the daemon starts this when the core is loaded as "p_Cannonball" (pinedra/cores.txt).
-# Nothing of the game is in this package: the ROM set (and optional track1-4.wav) are the player's own .zip in the data
+# Nothing of the game is in this package: the ROM set is the player's own .zip in the data
 # folder (settings.sh's pnd_data, /media/fat/games/pinedra/cannonball unless Pinedra Collection moved it). The program
 # (Cannonball's own SDL2 / OpenGL build) is in port/. What the game writes (scores in save/, game.log) goes in the data folder.
 cd "$(dirname "$0")"
