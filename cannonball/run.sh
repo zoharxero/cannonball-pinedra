@@ -38,7 +38,7 @@ fi
 LOG=/tmp/cannonball.log
 : > "$LOG"
 # $D/cannonball/rom.path does not exist: lr_pnd only takes its folder as the one the core finds the ROMs in
-set -- "$PKG/port/cannonball_libretro.so" "$D/cannonball/rom.path" system="$D" save="$D/save" log="$LOG" fps_log=1 audio_ms=90 vthread=1 gpu=1
+set -- "$PKG/port/cannonball_libretro.so" "$D/cannonball/rom.path" system="$D" save="$D/save" log="$LOG" fps_log=${pnd_fps:-0} audio_ms=90 vthread=1 gpu=1
 OLDIFS=$IFS; IFS='
 '; for o in $opts; do [ -n "$o" ] && set -- "$@" "$o"; done; IFS=$OLDIFS
 "$PKG/port/lr_pnd" "$@" >> "$LOG" 2>&1 &
