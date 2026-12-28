@@ -1,0 +1,180 @@
+diff --git a/link.T b/link.T
+index e9e7b24..9ed106a 100644
+--- a/link.T
++++ b/link.T
+@@ -1,4 +1,4 @@
+ {
+-   global: retro_*; cannonball_raw_output; cannonball_get_palette;
++   global: retro_*; cannonball_raw_output; cannonball_get_palette; cannonball_gpu; cannonball_get_sprites; cannonball_get_text; cannonball_decode_sprite;
+    local: *;
+ };
+diff --git a/src/main/hwvideo/hwsprites.c b/src/main/hwvideo/hwsprites.c
+index 77f5107..1af14e9 100644
+--- a/src/main/hwvideo/hwsprites.c
++++ b/src/main/hwvideo/hwsprites.c
+@@ -1,3 +1,4 @@
++#include <stddef.h>
+ #include "video.h"
+ #include "hwvideo/hwsprites.h"
+ #include "globals.h"
+@@ -317,4 +318,82 @@ void hwsprites_render(hwsprites* self, const uint8_t priority)
+             yacc &= 0x1ff;
+         }
+      } } } } }} }
+-}
+\ No newline at end of file
++}
++
++/* ---- Pinedra: lista de sprites para la GPU ---- */
++int hwsprites_collect(hwsprites* self, const uint8_t priority, sprdraw* out)
++{
++    int n = 0;
++    uint16_t data;
++    for (data = 0; data < SPRITE_RAM_SIZE; data += 8)
++    {
++        int32_t height, bank, top, pitch, xpos, vzoom, hzoom;
++        uint32_t numbanks = SPRITES_LENGTH / 0x10000;
++        sprdraw* d;
++        if ((self->ramBuff[data+0] & 0x8000) != 0) break;
++        if ((1 << ((self->ramBuff[data+3] >> 12) & 3)) != priority) continue;
++        if ((self->ramBuff[data+0] & 0x5000) != 0) continue;
++        height = (self->ramBuff[data+5] >> 8) + 1;
++        if (height == 0) continue;
++        bank  = (self->ramBuff[data+0] >> 9) & 7;
++        if (numbanks) bank %= numbanks;
++        top   = (self->ramBuff[data+0] & 0x1ff) - 0x100;
++        pitch = ((self->ramBuff[data+2] >> 1) | ((self->ramBuff[data+4] & 0x1000) << 3)) >> 8;
++        xpos  = self->ramBuff[data+6];
++        vzoom = self->ramBuff[data+3] & 0x7ff;
++        hzoom = self->ramBuff[data+4] & 0x7ff;
++        if (vzoom < 0x40) vzoom = 0x40;
++        if (hzoom < 0x40) hzoom = 0x40;
++        d = &out[n++];
++        d->xdelta = ((self->ramBuff[data+4] & 0x2000) != 0) ? 1 : -1;
++        if (xpos < 0x80 && d->xdelta < 0) xpos += 0x200;
++        xpos -= 0xbe;
++        xpos += config.s16_x_off;
++        d->top = top; d->height = height; d->ydelta = ((self->ramBuff[data+4] & 0x8000) != 0) ? 1 : -1;
++        d->vzoom = vzoom; d->hzoom = hzoom; d->xpos = xpos;
++        d->srcrows = ((height - 1) * vzoom) / 512 + 1;
++        d->addr = self->ramBuff[data+1]; d->pitch = pitch; d->bank = bank;
++        d->flipread = (~self->ramBuff[data+4] >> 14) & 1;
++        d->shadow = (self->ramBuff[data+3] >> 14) & 1;
++        d->color = COLOR_BASE + ((self->ramBuff[data+5] & 0x7f) << 4);
++        d->x1 = self->x1; d->x2 = self->x2;
++        self->ramBuff[data+7] = (uint16_t)d->addr;
++    }
++    return n;
++}
++
++int hwsprites_decode(const hwsprites* self, const sprdraw* d, uint8_t* idx, int stride, int maxrows, uint16_t* rowlen)
++{
++    const uint32_t* sd = self->sprites + 0x10000 * d->bank;
++    int r, maxw = 0, rows = d->srcrows < maxrows ? d->srcrows : maxrows;
++    for (r = 0; r < rows; r++)
++    {
++        uint32_t a = d->addr + (uint32_t)(d->pitch * r);
++        uint8_t* row = idx + (size_t)r * stride;
++        int x = 0, k;
++        if (!d->flipread)
++        {
++            uint16_t w = (uint16_t)(a - 1);
++            while (x + 8 <= stride)
++            {
++                uint32_t p = sd[++w];
++                for (k = 28; k >= 0; k -= 4) row[x++] = (p >> k) & 0xf;
++                if ((p & 0xf0) == 0xf0) break;
++            }
++        }
++        else
++        {
++            uint16_t w = (uint16_t)(a + 1);
++            while (x + 8 <= stride)
++            {
++                uint32_t p = sd[--w];
++                for (k = 0; k < 32; k += 4) row[x++] = (p >> k) & 0xf;
++                if ((p & 0x0f000000) == 0x0f000000) break;
++            }
++        }
++        if (rowlen) rowlen[r] = (uint16_t)x;
++        if (x > maxw) maxw = x;
++        while (x < stride) row[x++] = 0;
++    }
++    return maxw;
++}
+diff --git a/src/main/hwvideo/hwsprites.h b/src/main/hwvideo/hwsprites.h
+index 955aa8d..0834aa8 100644
+--- a/src/main/hwvideo/hwsprites.h
++++ b/src/main/hwvideo/hwsprites.h
+@@ -36,6 +36,25 @@ void hwsprites_write(hwsprites* self, const uint16_t adr, const uint16_t data);
+ 
+ void hwsprites_render(hwsprites* self, const uint8_t);
+ 
++/* Pinedra: en modo GPU los sprites no se pintan en los indices: se entregan como una lista y la dibuja el frontend. */
++typedef struct sprdraw
++{
++    int32_t  top, height, ydelta, vzoom;      /* filas destino: de top, height filas, hacia ydelta (+1/-1) */
++    int32_t  xpos, xdelta, hzoom;             /* columna de inicio y sentido */
++    int32_t  srcrows;                         /* filas de origen que se usan: (height-1)*vzoom/512 + 1 */
++    uint32_t addr;                            /* direccion de la primera fila (en palabras, dentro del banco) */
++    int32_t  pitch;                           /* palabras entre filas de origen (con signo) */
++    int32_t  bank;
++    int32_t  flipread;                        /* 1: se lee hacia atras */
++    int32_t  shadow;
++    int32_t  color;                           /* base de paleta: COLOR_BASE + banco*16 */
++    int32_t  x1, x2;                          /* recorte horizontal del hardware */
++} sprdraw;
++enum { SPRDRAW_MAX = SPRITE_RAM_SIZE / 8 };
++int hwsprites_collect(hwsprites* self, const uint8_t priority, sprdraw* out);
++/* decodifica los indices (0-15) de d en idx (stride columnas); devuelve el ancho maximo de fila */
++int hwsprites_decode(const hwsprites* self, const sprdraw* d, uint8_t* idx, int stride, int maxrows, uint16_t* rowlen);
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/src/main/video.c b/src/main/video.c
+index 1ca9e00..0d6817c 100644
+--- a/src/main/video.c
++++ b/src/main/video.c
+@@ -27,7 +27,16 @@ extern retro_video_refresh_t video_cb;
+ #define Bshift 0
+ #define CURRENT_RGB() ((r << Rshift) | (g << Gshift) | (b << Bshift))
+ 
++#include <string.h>
+ Video video;
++int cannonball_gpu = 0;                 /* 1: sprites y texto como capas aparte (los dibuja el frontend) */
++static sprdraw gpu_spr[SPRDRAW_MAX]; static int gpu_nspr;
++static uint16_t gpu_text[796 * 448];
++const sprdraw* cannonball_get_sprites(int* n) { *n = gpu_nspr; return gpu_spr; }
++const uint16_t* cannonball_get_text(void) { return gpu_text; }
++int cannonball_decode_sprite(const sprdraw* d, uint8_t* idx, int stride, int maxrows, uint16_t* rowlen)
++{ return hwsprites_decode(video.sprite_layer, d, idx, stride, maxrows, rowlen); }
++
+ 
+ void Video_ctor(Video* self)
+ {
+@@ -173,14 +182,24 @@ void Video_prepare_frame(Video* self)
+ 
+         if (!config.engine.fix_bugs || oroad.horizon_base != HORIZON_OFF)
+             (hwroad.render_foreground)(&hwroad, self->pixels);
++        if (cannonball_gpu)
++        {
++            gpu_nspr = hwsprites_collect(self->sprite_layer, 8, gpu_spr);
++            memset(gpu_text, 0, (size_t)config.s16_width * config.s16_height * 2);
++            hwtiles_render_text_layer(self->tile_layer, gpu_text, 1);
++        }
++        else
++        {
+         hwsprites_render(self->sprite_layer, 8);
+         hwtiles_render_text_layer(self->tile_layer, self->pixels, 1);
++        }
+      }
+ }
+ 
+ /* Pinedra: con cannonball_raw_output = 1 el nucleo no convierte la paleta: entrega los indices y el
+  * frontend (en otro hilo) hace la conversion con cannonball_get_palette(). */
+ int cannonball_raw_output = 0;
++
+ const uint32_t* cannonball_get_palette(unsigned* count)
+ {
+     if (count) *count = S16_PALETTE_ENTRIES * 3;

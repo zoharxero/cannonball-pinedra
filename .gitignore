@@ -1,0 +1,8 @@
+dist/
+work/
+_old/
+_work/
+*.o
+*.so
+cannonball/port/lr_pnd
+cannonball/port/cannonball_libretro.so

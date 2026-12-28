@@ -1,0 +1,33 @@
+#!/bin/sh
+# Cannonball (the OutRun engine) on Pinedra: the daemon starts this when the core is loaded as "p_Cannonball" (pinedra/cores.txt).
+# Select+Start exits. Select = coin, Start = start. The game's own menu (Pause) has its settings.
+# Nothing of the game is in this package: the ROM set (and optional track1-4.wav) are the player's own .zip in the data
+# folder (settings.sh's pnd_data, /media/fat/games/pinedra/cannonball unless Pinedra Collection moved it). The program
+# (lr_pnd and the Cannonball core) is in port/. What the game writes (scores, save/, game.log) goes in the data folder.
+cd "$(dirname "$0")"
+[ -f /media/fat/pinedra/settings.sh ] && . /media/fat/pinedra/settings.sh "${PND_GAME:-cannonball}"
+PKG=$PWD
+D=${pnd_data:-$PWD/data}
+[ "${pnd_data_ok-1}" ] || exit 1
+[ -x "$PKG/port/lr_pnd" ] || { echo "run.sh: the program is not installed ($PKG/port/lr_pnd)"; exit 1; }
+# The ROM set laid out, where it is not yet (Pinedra Collection does it right after its install: prepare.sh)
+[ -f "$D/prepared" ] || { out=$(sh "$PKG/prepare.sh") || { echo "$out" | tail -n 1; exit 1; }; }
+export LD_LIBRARY_PATH=/media/fat/pinedra/lib SDL_VIDEODRIVER=pinedra LD_BIND_NOW=1
+export PND_MODE=${PND_MODE:-1280x720}
+# a/s/d/f/q/w = libretro A/B/X/Y/L/R: B accelerates, Y brakes, X/A gears, L view
+export PND_PAD_KEYS="a=a,b=s,x=d,y=f,l=q,r=w,select=escape,start=return,up=up,down=down,left=left,right=right"
+mkdir -p "$D/save"
+opts=
+if [ -f "$D/options.txt" ]; then   # optional: Cannonball core options, key=value a line
+  while IFS='=' read -r k v; do
+    case $k in ''|'#'*) continue ;; esac
+    [ -n "$v" ] && opts="$opts
+opt.$k=$v"
+  done < "$D/options.txt"
+fi
+: > "$D/game.log"
+# $D/cannonball/rom.path does not exist: lr_pnd only takes its folder as the one the core finds the ROMs in
+set -- "$PKG/port/cannonball_libretro.so" "$D/cannonball/rom.path" system="$D" save="$D/save" log="$D/game.log" fps_log=1 audio_ms=90 vthread=1 gpu=1
+OLDIFS=$IFS; IFS='
+'; for o in $opts; do [ -n "$o" ] && set -- "$@" "$o"; done; IFS=$OLDIFS
+exec "$PKG/port/lr_pnd" "$@" >> "$D/game.log" 2>&1

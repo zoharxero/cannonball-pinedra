@@ -1,0 +1,9 @@
+# Extra Cannonball core options, one per line (key=value). Copy to options.txt.
+# Full list: libretro_core_options.h of the core. The game's own menu changes them live but does not keep them.
+#cannonball_video_widescreen=OFF
+#cannonball_sound_preview=OFF
+#cannonball_menu_enabled=OFF
+#cannonball_ttrial_traffic=5
+#cannonball_cont_traffic=5
+#cannonball_analog=OFF
+#cannonball_haptic_strength=0
