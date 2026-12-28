@@ -30,6 +30,14 @@ sound of the optional music tracks; a ROM zip of another revision on the device;
 Collection's own installer (this repo is its own installer).
 
 ## Install
+> **Meant for Pinedra Collection.** The way to install it is [Pinedra Collection](https://github.com/pinedra-collection/collection)
+> (proposed there; not merged yet). `install.sh` below is the manual way for a card that already has Pinedra's
+> runtime: it writes into `/media/fat/pinedra` and `/media/fat/games/pinedra`, which the
+> [Pinedra SDK guide](https://github.com/catallo/pinedra-gpu/blob/main/sdk/docs/08-shipping.md) says belong to the collection
+> and its updates. Do not use it on a card where Pinedra Collection is installed. A standalone package with its own copy of
+> the core and driver (the guide's way for a port on its own) is not made yet.
+> It runs on the GL core (the default): the frontend draws through the runtime's SDL2 renderer and has no shaders of its own.
+
 From a release package (`cannonball-pinedra-X.Y.Z.tar.gz`), on the MiSTer or with the SD card mounted on a computer:
 ```sh
 tar xzf cannonball-pinedra-0.1.0.tar.gz && cd cannonball-pinedra-0.1.0
