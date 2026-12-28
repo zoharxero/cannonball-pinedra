@@ -1,11 +1,11 @@
 # Pinedra's button, then the game's name for it
 A       Shift gear
-B       Accelerate
-X       Shift gear
-Y       Brake
-L       View
-R       -
-Select  Insert coin
+B       -
+X       View
+Y       Insert coin
+L       Brake
+R       Accelerate
+Select  Menu
 Start   Start
 L2      Brake (analog)
 R2      Accelerate (analog)

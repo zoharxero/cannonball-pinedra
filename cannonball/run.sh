@@ -24,6 +24,8 @@ if [ $((W * 3)) -le $((H * 4)) ]; then ws=0; else ws=1; fi
 # Cannonball's own config.xml (port/res/config.xml, as its author ships it), kept in the data folder: the game saves the
 # player's changes there (widescreen, scanlines, controls). The first time the picture follows the window; every start sets
 # where the data lies and the full-screen window again
+# Free play is a row of Pinedra Collection's page for the game (freeplay_cb, On without)
+fp=$(sed -n 's/^freeplay_cb=\([0-9]\).*/\1/p' "/media/fat/pinedra/settings/${PND_GAME:-cannonball}.cfg" 2> /dev/null | head -n 1)
 CFG=$D/config.xml
 new=
 [ -f "$CFG" ] || { cp "$PKG/port/res/config.xml" "$CFG" && new=1; }
@@ -31,6 +33,7 @@ sed -e "s#<rompath>[^<]*</rompath>#<rompath>$D/cannonball/</rompath>#" \
     -e "s#<respath>[^<]*</respath>#<respath>$D/cannonball/res/</respath>#" \
     -e "s#<savepath>[^<]*</savepath>#<savepath>$D/save/</savepath>#" \
     -e "s#<mode>[^<]*</mode>#<mode>1</mode>#" \
+    -e "s#<freeplay>[^<]*</freeplay>#<freeplay>${fp:-1}</freeplay>#" \
     ${new:+-e "s#<widescreen>[^<]*</widescreen>#<widescreen>$ws</widescreen>#"} \
     "$CFG" > "$CFG.new" && mv "$CFG.new" "$CFG"
 # The log is written in /tmp (RAM) and copied to the data folder at the end: a card or a USB drive mounted sync takes about
