@@ -40,7 +40,7 @@
     X(SDL_UpdateTexture) X(SDL_RenderClear) X(SDL_RenderCopy) X(SDL_RenderPresent) \
     X(SDL_RenderSetLogicalSize) X(SDL_ShowCursor) X(SDL_PollEvent) X(SDL_OpenAudioDevice) \
     X(SDL_CloseAudioDevice) X(SDL_PauseAudioDevice) X(SDL_QueueAudio) X(SDL_GetQueuedAudioSize) \
-    X(SDL_ClearQueuedAudio) X(SDL_InitSubSystem) \
+    X(SDL_ClearQueuedAudio) X(SDL_InitSubSystem) X(SDL_GameControllerOpen) X(SDL_GameControllerClose) \
     X(SDL_RenderReadPixels) X(SDL_SetRenderTarget) X(SDL_RenderCopyEx) X(SDL_SetTextureBlendMode) X(SDL_RenderSetClipRect)
 #define X(n) static __typeof__(&n) p_##n;
 SDL_FUNCS(X)
@@ -81,6 +81,8 @@ static int sdl_load(void)
 #define SDL_GetQueuedAudioSize p_SDL_GetQueuedAudioSize
 #define SDL_ClearQueuedAudio p_SDL_ClearQueuedAudio
 #define SDL_InitSubSystem p_SDL_InitSubSystem
+#define SDL_GameControllerOpen p_SDL_GameControllerOpen
+#define SDL_GameControllerClose p_SDL_GameControllerClose
 #define SDL_RenderReadPixels p_SDL_RenderReadPixels
 #define SDL_SetRenderTarget p_SDL_SetRenderTarget
 #define SDL_RenderCopyEx p_SDL_RenderCopyEx
@@ -486,6 +488,7 @@ static void *video_worker(void *arg)
 {
     (void)arg;
     if (SDL_Init(SDL_INIT_VIDEO) < 0) { host_log("SDL_Init: %s", SDL_GetError()); vfail = 1; vready = 1; return NULL; }
+    if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) < 0) host_log("mando analogico: %s", SDL_GetError());
     if (video_init() < 0) { vfail = 1; vready = 1; return NULL; }
     vready = 1;
     while (!vquit) {
@@ -577,6 +580,13 @@ static const struct { SDL_Keycode key; int id; } keymap[] = {
     { SDLK_q, RETRO_DEVICE_ID_JOYPAD_L }, { SDLK_w, RETRO_DEVICE_ID_JOYPAD_R },
     { SDLK_ESCAPE, RETRO_DEVICE_ID_JOYPAD_SELECT }, { SDLK_RETURN, RETRO_DEVICE_ID_JOYPAD_START },
 };
+/* analog: Pinedra's SDL gives the pad as a game controller (sticks arrive after its first button press). The core reads
+ * the left stick's X as the wheel and the triggers R2 / L2 as accelerator / brake (0 to 32767); where they are 0 it falls
+ * back to the d-pad and the B / Y buttons, which keep working */
+static SDL_GameController *gc;
+static volatile int ax_lx, ax_ly, tr_l, tr_r;
+static volatile int coin_frames;        /* Insert coin chosen in the OSD (osd.txt): Select for a few frames */
+static int (*osd_pressed)(const char *);
 static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000; }
 
 static void pump_events(void)
@@ -584,6 +594,26 @@ static void pump_events(void)
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_QUIT) { stop = 2; continue; }
+        if (e.type == SDL_CONTROLLERDEVICEADDED) {
+            if (!gc && (gc = SDL_GameControllerOpen(e.cdevice.which))) host_log("mando: abierto el controlador %d", e.cdevice.which);
+            continue;
+        }
+        if (e.type == SDL_CONTROLLERDEVICEREMOVED) {
+            if (gc) { SDL_GameControllerClose(gc); gc = NULL; ax_lx = ax_ly = tr_l = tr_r = 0; host_log("mando: quitado"); }
+            continue;
+        }
+        if (e.type == SDL_CONTROLLERAXISMOTION) {
+            int v = e.caxis.value;
+            static int seen[8];
+            if (e.caxis.axis < 8 && abs(v) > 8000 && !seen[e.caxis.axis]++) host_log("mando: primer movimiento del eje %d (%d)", e.caxis.axis, v);
+            switch (e.caxis.axis) {
+            case SDL_CONTROLLER_AXIS_LEFTX: ax_lx = v; break;
+            case SDL_CONTROLLER_AXIS_LEFTY: ax_ly = v; break;
+            case SDL_CONTROLLER_AXIS_TRIGGERLEFT: tr_l = v < 0 ? 0 : v; break;
+            case SDL_CONTROLLER_AXIS_TRIGGERRIGHT: tr_r = v < 0 ? 0 : v; break;
+            }
+            continue;
+        }
         if (e.type != SDL_KEYDOWN && e.type != SDL_KEYUP) continue;
         if (e.key.repeat) continue;
         int down = e.type == SDL_KEYDOWN;
@@ -596,6 +626,15 @@ static void pump_events(void)
 static void input_poll(void)
 {
     if (!opt.vthread) pump_events();
+    /* the OSD's Insert coin (osd.txt): the driver says once when it was chosen. Not a GL call: a read of the core's memory */
+    static long osd_try;
+    if (!osd_pressed && now_ms() - osd_try > 2000) {
+        osd_try = now_ms();
+        void *h = dlopen("libGL.so.1", RTLD_NOW | RTLD_NOLOAD);
+        if (h) osd_pressed = (int (*)(const char *))dlsym(h, "pnd_gl_osd_pressed");
+    }
+    if (coin_frames > 0) coin_frames--;
+    if (osd_pressed && osd_pressed("coin") == 1) { coin_frames = 8; host_log("OSD: moneda"); }
     int sel_down = !!(pad & BIT(RETRO_DEVICE_ID_JOYPAD_SELECT));
     int start_down = !!(pad & BIT(RETRO_DEVICE_ID_JOYPAD_START));
     /* salida: Select+Start, o Start 3 s. El juego solo guarda al salir con su F12 */
@@ -610,12 +649,17 @@ static void input_poll(void)
 }
 static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id)
 {
-    (void)index;
     if (port != 0) return 0;
     if (device == RETRO_DEVICE_JOYPAD) {
         if (f12_frames) return 0;               /* mientras sale, el mando calla */
-        if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)pad;
-        return (pad & BIT(id)) ? 1 : 0;
+        uint16_t m = pad | (coin_frames > 0 ? BIT(RETRO_DEVICE_ID_JOYPAD_SELECT) : 0);   /* the exit test above reads pad alone */
+        if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)m;
+        return (m & BIT(id)) ? 1 : 0;
+    }
+    if (device == RETRO_DEVICE_ANALOG && !f12_frames) {
+        if (index == RETRO_DEVICE_INDEX_ANALOG_LEFT) return id == RETRO_DEVICE_ID_ANALOG_X ? (int16_t)ax_lx : id == RETRO_DEVICE_ID_ANALOG_Y ? (int16_t)ax_ly : 0;
+        if (index == RETRO_DEVICE_INDEX_ANALOG_BUTTON) return id == RETRO_DEVICE_ID_JOYPAD_R2 ? (int16_t)tr_r : id == RETRO_DEVICE_ID_JOYPAD_L2 ? (int16_t)tr_l : 0;
+        return 0;
     }
     if (device == RETRO_DEVICE_KEYBOARD && id == RETROK_F12 && f12_frames) return 1;
     return 0;
@@ -772,6 +816,7 @@ int main(int argc, char **argv)
         if (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0) host_log("SDL_Init audio: %s", SDL_GetError());
         host_log("video en su propio hilo");
     } else if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) { host_log("SDL_Init: %s", SDL_GetError()); return 1; }
+    else if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) < 0) host_log("mando analogico: %s", SDL_GetError());
 
     c_retro_set_environment(env_cb);
     c_retro_set_video_refresh(video_cb);

@@ -33,9 +33,19 @@ if [ -f "$D/options.txt" ]; then   # optional: Cannonball core options, key=valu
 opt.$k=$v"
   done < "$D/options.txt"
 fi
-: > "$D/game.log"
+# The log is written in /tmp (RAM) and copied to the data folder at the end: a card or a USB drive mounted sync takes about
+# 13 ms for a line, and a line written while the game plays can cost a frame (Pinedra SDK guide, "Debugging and measuring")
+LOG=/tmp/cannonball.log
+: > "$LOG"
 # $D/cannonball/rom.path does not exist: lr_pnd only takes its folder as the one the core finds the ROMs in
-set -- "$PKG/port/cannonball_libretro.so" "$D/cannonball/rom.path" system="$D" save="$D/save" log="$D/game.log" fps_log=1 audio_ms=90 vthread=1 gpu=1
+set -- "$PKG/port/cannonball_libretro.so" "$D/cannonball/rom.path" system="$D" save="$D/save" log="$LOG" fps_log=1 audio_ms=90 vthread=1 gpu=1
 OLDIFS=$IFS; IFS='
 '; for o in $opts; do [ -n "$o" ] && set -- "$@" "$o"; done; IFS=$OLDIFS
-exec "$PKG/port/lr_pnd" "$@" >> "$D/game.log" 2>&1
+"$PKG/port/lr_pnd" "$@" >> "$LOG" 2>&1 &
+pid=$!
+# SIGTERM (the player loaded another core) goes on to the program, which saves and leaves
+trap 'kill -TERM $pid 2> /dev/null' TERM HUP INT
+wait $pid; s=$?
+[ $s -gt 128 ] && kill -0 $pid 2> /dev/null && { wait $pid; s=$?; }
+cp "$LOG" "$D/game.log" 2> /dev/null
+exit $s
