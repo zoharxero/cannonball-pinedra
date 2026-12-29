@@ -49,7 +49,7 @@ the install package, the program-only package for Pinedra Collection, and the pa
 ## Licences
 Two, one per part; see `NOTICE.md`.
 - The scripts (`run.sh`, `prepare.sh`, `prepare.py`, `install.sh`, `build.sh`): 0BSD (`LICENSE`).
-- Cannonball and our patch to it: **Cannonball's licence** (`licenses/Cannonball-license.txt`): free to use and
+- Cannonball and our two patches to it: **Cannonball's licence** (`licenses/Cannonball-license.txt`): free to use and
   redistribute, **not for sale nor for any commercial use**, a modified build needs its complete source with it.
 
 ## Extra music (optional, by hand)
