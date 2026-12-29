@@ -1,0 +1,20 @@
+diff --git a/src/main/engine/oinputs.cpp b/src/main/engine/oinputs.cpp
+index cc09590..2c94a6d 100644
+--- a/src/main/engine/oinputs.cpp
++++ b/src/main/engine/oinputs.cpp
+@@ -61,6 +61,15 @@ void OInputs::tick()
+     {
+         input_steering = input.a_wheel;
+ 
++        // Pinedra: the D-pad steers too while the stick rests at the centre. The libretro core of Cannonball does the same: with
++        // analog on, the D-pad is a full-lock stick (+-0x7FFF) from one frame to the next; the car's own response makes it gradual.
++        // Without this the analog mode ignores the D-pad.
++        if (input.a_wheel == STEERING_CENTRE)
++        {
++            const bool l = input.is_pressed(Input::LEFT), r = input.is_pressed(Input::RIGHT);
++            if (l != r) input_steering = l ? STEERING_MIN : STEERING_MAX;
++        }
++
+         // Analog Pedals
+         if (input.analog == 1)
+         {

@@ -2,12 +2,13 @@
 
 ## 0.2.0 (2026-12-28)
 - **Cannonball's own program instead of the libretro core.** The SDL2 / OpenGL frontend of djyt/cannonball (commit `27493eb`)
-  with one patch of ours replaces the libretro core and `lr_pnd`: no GPL-2.0 frontend remains, so the package is under
+  with two small patches of ours replaces the libretro core and `lr_pnd`: no GPL-2.0 frontend remains, so the package is under
   Cannonball's licence and the scripts' 0BSD only.
 - Measured 60 fps at 640×480 and at 1280×720 (`framepace`, no repeated or skipped frames). The GPU sprite layer is gone:
   not needed.
 - Settings (video, sound, controls) are kept in `config.xml` in the game's data folder. Free play comes from a row of
   Pinedra Collection's game settings (`freeplay_cb`, on by default). Insert coin from the OSD and the button names stay.
+- The D-pad steers in a race too (the game's analog mode ignored it): with the stick at rest, left or right gives full lock at once, as the libretro core did.
 - The WAV music is no longer laid out; adding it by hand is in the README. `prepare.py` copies the ROMs and Cannonball's `res/` files only.
 
 ## 0.1.2 (2026-12-28)

@@ -36,7 +36,7 @@ the install package, the program-only package for Pinedra Collection, and the pa
 |---|---|
 | `cannonball/` | The program's package: `run.sh`, `prepare.sh`, `osd.txt`, `buttons.txt`, `port/prepare.py` (ROM check by CRC-32) |
 | `cores.d/`, `_Other/` | Pinedra's launcher entry and the MiSTer menu entry |
-| `patches/` | One patch to Cannonball: leave without touching OpenGL after the window is gone, and Insert coin from the OSD |
+| `patches/` | Two patches to Cannonball: leave without touching OpenGL after the window is gone and Insert coin from the OSD; the D-pad steers in analog mode |
 | `build.sh`, `install.sh` | Build the package; install it |
 | `licenses/` | The text of Cannonball's licence |
 
